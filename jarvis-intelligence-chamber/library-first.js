@@ -136,7 +136,7 @@
       : added && added.length
         ? ""
         : "Δεν έχεις προσθέσει ακόμη βιβλίο.";
-    addButton.disabled = !serverReady || !canAdd;
+    addButton.disabled = !serverReady || !canAdd || !fileInput.files?.length;
     fileInput.disabled = !serverReady || !canAdd;
   }
   let catalog = [];
@@ -174,6 +174,7 @@
   }
   fileInput.addEventListener("change", () => {
     const f = fileInput.files?.[0];
+    addButton.disabled = !serverReady || !canAdd || !f;
     if (f && !titleInput.value) titleInput.value = f.name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ");
     addState.textContent = f ? "Επιλέχθηκε: " + f.name + " · " + Math.max(1, Math.round(f.size / 1024 / 1024)) + " MB" : "";
   });
@@ -189,7 +190,7 @@
       "content-type": "application/pdf", "x-file-name": encodeURIComponent(f.name),
       "x-book-title": encodeURIComponent(titleInput.value.trim()), "x-book-author": encodeURIComponent(authorInput.value.trim()),
       "x-book-year": encodeURIComponent(yearInput.value.trim()) } });
-    addButton.disabled = !serverReady || !canAdd;
+    addButton.disabled = !serverReady || !canAdd || !fileInput.files?.length;
     if (r.ok && r.status === 201) {
       addState.textContent = "Μπήκε στη βιβλιοθήκη: «" + (r.book?.title || f.name) + "». Διαβάστηκαν " + (r.readable_pages ?? "?") + " από " + (r.pages ?? "?") + " σελίδες. Από τώρα η Έρευνα ψάχνει και εδώ.";
       addForm.reset();
