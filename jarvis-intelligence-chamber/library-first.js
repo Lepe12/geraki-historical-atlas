@@ -140,7 +140,11 @@
     fileInput.disabled = !serverReady || !canAdd;
   }
   let catalog = [];
+  let libraryLoading = false;
   async function loadLibrary() {
+    if (libraryLoading) return;
+    libraryLoading = true;
+    try {
     try {
       const r = await fetch("./data/published-library.json", { cache: "no-cache" });
       catalog = (await r.json()).books || [];
@@ -166,6 +170,7 @@
       : "Η βιβλιοθήκη είναι διαθέσιμη. Η Έρευνα ψάχνει πρώτα εδώ.";
     library.dataset.state = !serverReady ? "offline" : "ready";
     renderLibrary(catalog, added);
+    } finally { libraryLoading = false; }
   }
   fileInput.addEventListener("change", () => {
     const f = fileInput.files?.[0];
@@ -197,7 +202,24 @@
   });
 
   // The library sits right above the selected run's sources, on the same Πηγές sheet.
-  const syncLibraryView = () => { library.hidden = document.body.dataset.readerView !== "sources"; };
+  // Recheck the real session when the reader opens the library or returns
+  // after signing in. An initial 401 must not permanently freeze the input.
+  let permissionRetryTimer = null;
+  function recheckLibraryPermission() {
+    if (!library.hidden && (!serverReady || !canAdd) && !libraryLoading) {
+      clearTimeout(permissionRetryTimer);
+      permissionRetryTimer = setTimeout(loadLibrary, 250);
+    }
+  }
+  const syncLibraryView = () => {
+    const wasHidden = library.hidden;
+    library.hidden = document.body.dataset.readerView !== "sources";
+    if (wasHidden && !library.hidden) recheckLibraryPermission();
+  };
+  window.addEventListener("focus", recheckLibraryPermission);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) recheckLibraryPermission();
+  });
   new MutationObserver(syncLibraryView).observe(document.body, { attributes: true, attributeFilter: ["data-reader-view"] });
   syncLibraryView();
   function mountLibrary() {
