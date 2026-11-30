@@ -32,6 +32,12 @@
          Ordinary visits are unchanged. The N7 link itself verifies origin, source and nonce. */
       (function () {
         if (window.parent === window || !/[#&]n7map=/.test(location.hash)) return;
+        /* HERMES_NABOU_FULL_V1: the Ερμής window asks for the complete NABOU//X, not the chart-only embed.
+           (Layout only; ../tools/n7/atlas-map-link.js still verifies origin, frame and nonce.) */
+        try {
+          var o = JSON.parse(new URLSearchParams(location.hash.slice(1)).get("n7map"));
+          if (o && o.full === true && o.embed === true && o.origin === "https://hermes.piratecartography.com") return;
+        } catch (e) {}
         window.N7_EMBED = true;
         document.documentElement.classList.add("n7-embed");
         for (const href of ["../nabou-embed.css?v=n7-split-3d-1", "./n7-embed.css?v=n7-split-3d-1"]) {
