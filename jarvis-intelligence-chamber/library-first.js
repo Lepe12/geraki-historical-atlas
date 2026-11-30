@@ -43,8 +43,34 @@
     .querySelectorAll('#n7Shell [data-atlas-nav="tools"], #n7Shell [data-atlas-nav="agents"]')
     .forEach((b) => b.classList.add("n7-operator-only"));
 
+  // The original GitHub Pages iframe uses its authenticated first-party parent.
+  // The PDF is never sent to an arbitrary origin or exposed in a URL.
+  let hermesEmbed = null;
+  try {
+    const value = new URLSearchParams(location.hash.slice(1)).get('n7map');
+    const cfg = value && JSON.parse(value);
+    if (window.parent !== window && cfg?.schema === 'n7-map/v1' && cfg.origin === 'https://hermes.piratecartography.com' && /^[a-f0-9]{32}$/.test(cfg.nonce)) hermesEmbed = cfg;
+  } catch (_) {}
+  const libraryPending = new Map();
+  window.addEventListener('message', event => {
+    if (!hermesEmbed || event.source !== window.parent || event.origin !== hermesEmbed.origin) return;
+    const d = event.data;
+    if (d?.schema !== 'n7-map/v1' || d.nonce !== hermesEmbed.nonce || d.type !== 'library-response') return;
+    const pending = libraryPending.get(d.id); if (!pending) return;
+    clearTimeout(pending.timer); libraryPending.delete(d.id); pending.resolve(d.result);
+  });
+  function callHermesLibrary(path, {method, body, headers, timeout}) {
+    return new Promise(resolve => {
+      const id = 'library-' + crypto.randomUUID();
+      const timer = setTimeout(() => { libraryPending.delete(id); resolve({ok:false,status:0,error:'timeout'}); }, timeout);
+      libraryPending.set(id, {resolve, timer});
+      window.parent.postMessage({schema:'n7-map/v1',nonce:hermesEmbed.nonce,type:'library-request',id,path,method,headers,body}, hermesEmbed.origin);
+    });
+  }
+
   /* ---------- server calls (cookie session; nothing secret in JS) ---------- */
   async function call(path, { method = "GET", body = null, headers = {}, timeout = SEARCH_TIMEOUT_MS } = {}) {
+    if (hermesEmbed) return callHermesLibrary(path, {method, body, headers, timeout});
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
@@ -94,6 +120,10 @@
     addForm,
   );
   let canAdd = false, serverReady = false;
+  const retryLibrary = el("button", {type:"button", text:"Επανέλεγχος σύνδεσης βιβλιοθήκης"});
+  retryLibrary.addEventListener("click", () => loadLibrary());
+  const libraryLogin = el("a", {href:"https://hermes.piratecartography.com/ermis/#nabou", target:"_top", text:"Άνοιγμα της βιβλιοθήκης στον Ερμή"});
+  library.insertBefore(el("div", {class:"library-row"}, retryLibrary, libraryLogin), addForm);
 
   function bookItem(b) {
     const li = el("li");
@@ -122,7 +152,7 @@
     } catch (_) { catalog = []; }
     const status = await call("/library/status", { timeout: 8000 });
     serverReady = status.ok && status.schema === "nabou-library-status-v1";
-    canAdd = Boolean(serverReady && status.can_add !== false);
+    canAdd = Boolean(serverReady && status.can_add === true);
     let added = null;
     if (serverReady) {
       const books = await call("/library/books", { timeout: 8000 });
@@ -132,8 +162,14 @@
         added = books.added;
       }
     }
-    libStatus.textContent = !serverReady
-      ? "Η βιβλιοθήκη στον διακομιστή δεν έχει ανέβει ακόμη. Μέχρι τότε βλέπεις μόνο τους τίτλους των δημοσιευμένων πηγών, δεν μπορείς να προσθέσεις βιβλίο, και η Έρευνα δεν μπορεί να ψάξει μέσα τους."
+    libraryLogin.hidden = canAdd;
+    retryLibrary.hidden = serverReady && canAdd;
+    libStatus.textContent = status.status === 401
+      ? "Χρειάζεται σύνδεση στον Ερμή για προσθήκη PDF. Άνοιξε τη βιβλιοθήκη από το ενιαίο περιβάλλον του Ερμή."
+      : serverReady && !canAdd
+        ? "Η βιβλιοθήκη είναι διαθέσιμη για ανάγνωση. Για προσθήκη PDF άνοιξέ την από τον Ερμή με την υπάρχουσα σύνδεσή σου."
+        : !serverReady
+      ? "Η σύνδεση με τη βιβλιοθήκη δεν ολοκληρώθηκε. Πάτησε «Επανέλεγχος σύνδεσης βιβλιοθήκης». Τα βιβλία σου παραμένουν αποθηκευμένα."
       : "Η βιβλιοθήκη είναι διαθέσιμη. Η Έρευνα ψάχνει πρώτα εδώ.";
     library.dataset.state = !serverReady ? "offline" : "ready";
     renderLibrary(catalog, added);
@@ -155,7 +191,7 @@
       "content-type": "application/pdf", "x-file-name": encodeURIComponent(f.name),
       "x-book-title": encodeURIComponent(titleInput.value.trim()), "x-book-author": encodeURIComponent(authorInput.value.trim()),
       "x-book-year": encodeURIComponent(yearInput.value.trim()) } });
-    addButton.disabled = false;
+    addButton.disabled = !serverReady || !canAdd;
     if (r.ok && r.status === 201) {
       addState.textContent = "Μπήκε στη βιβλιοθήκη: «" + (r.book?.title || f.name) + "». Διαβάστηκαν " + (r.readable_pages ?? "?") + " από " + (r.pages ?? "?") + " σελίδες. Από τώρα η Έρευνα ψάχνει και εδώ.";
       addForm.reset();
@@ -163,7 +199,7 @@
     } else if (r.ok) {
       addState.textContent = "Το βιβλίο υπάρχει ήδη στη βιβλιοθήκη.";
     } else {
-      addState.textContent = r.status === 422 ? "Δεν μπόρεσα να διαβάσω αυτό το PDF." : r.status === 413 ? "Το αρχείο είναι πολύ μεγάλο." : "Δεν μπήκε στη βιβλιοθήκη. Δοκίμασε ξανά σε λίγο.";
+      addState.textContent = r.status === 401 ? "Η σύνδεση στον Ερμή έληξε. Συνδέσου ξανά και κάνε επανέλεγχο." : r.status === 422 ? "Δεν μπόρεσα να διαβάσω αυτό το PDF." : r.status === 413 ? "Το αρχείο είναι πολύ μεγάλο." : "Δεν μπήκε στη βιβλιοθήκη. Δοκίμασε ξανά σε λίγο.";
     }
   });
 
