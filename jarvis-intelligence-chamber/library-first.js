@@ -120,11 +120,6 @@
     addForm,
   );
   let canAdd = false, serverReady = false;
-  const retryLibrary = el("button", {type:"button", text:"Επανέλεγχος σύνδεσης βιβλιοθήκης"});
-  retryLibrary.addEventListener("click", () => loadLibrary());
-  const libraryLogin = el("a", {href:"https://hermes.piratecartography.com/ermis/#nabou", target:"_top", text:"Άνοιγμα της βιβλιοθήκης στον Ερμή"});
-  library.insertBefore(el("div", {class:"library-row"}, retryLibrary, libraryLogin), addForm);
-
   function bookItem(b) {
     const li = el("li");
     li.append(el("span", { class: "library-book-title", text: b.title || b.short || "Βιβλίο" }));
@@ -162,14 +157,12 @@
         added = books.added;
       }
     }
-    libraryLogin.hidden = canAdd;
-    retryLibrary.hidden = serverReady && canAdd;
     libStatus.textContent = status.status === 401
       ? "Χρειάζεται σύνδεση στον Ερμή για προσθήκη PDF. Άνοιξε τη βιβλιοθήκη από το ενιαίο περιβάλλον του Ερμή."
       : serverReady && !canAdd
         ? "Η βιβλιοθήκη είναι διαθέσιμη για ανάγνωση. Για προσθήκη PDF άνοιξέ την από τον Ερμή με την υπάρχουσα σύνδεσή σου."
         : !serverReady
-      ? "Η σύνδεση με τη βιβλιοθήκη δεν ολοκληρώθηκε. Πάτησε «Επανέλεγχος σύνδεσης βιβλιοθήκης». Τα βιβλία σου παραμένουν αποθηκευμένα."
+      ? "Η σύνδεση με τη βιβλιοθήκη δεν ολοκληρώθηκε. Ανανέωσε τη σελίδα για νέα προσπάθεια. Τα βιβλία σου παραμένουν αποθηκευμένα."
       : "Η βιβλιοθήκη είναι διαθέσιμη. Η Έρευνα ψάχνει πρώτα εδώ.";
     library.dataset.state = !serverReady ? "offline" : "ready";
     renderLibrary(catalog, added);
