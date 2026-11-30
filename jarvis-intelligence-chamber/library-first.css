@@ -27,9 +27,9 @@ body.atlas-reading #readerLibrary .library-sign .library-row input{flex:1 1 220p
 body.atlas-reading #readerLibrary .library-drop{display:block;margin:10px 0;padding:14px 0;border:0;border-top:1px dotted #8a6a3666;border-bottom:1px dotted #8a6a3666;background:transparent;text-align:center;cursor:pointer}
 body.atlas-reading #readerLibrary .library-drop-title{display:block;font:600 18px 'EB Garamond',Georgia,serif;color:#4a3b22}
 body.atlas-reading #readerLibrary .library-drop small{display:block;font-size:12.5px;color:#6a5d44}
-/* The native input covers its own visible control. Global input min sizes must
-   never leave a tiny invisible click target beneath the label. */
-body.atlas-reading #readerLibrary .library-drop input[type=file]{position:absolute!important;inset:0!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;opacity:0!important;cursor:pointer!important;z-index:1;overflow:hidden}
+/* Keep the browser's real file chooser visible and in normal flow. */
+body.atlas-reading #readerLibrary .library-drop input[type=file]{appearance:auto!important;-webkit-appearance:auto!important;position:static!important;inset:auto!important;display:block!important;box-sizing:border-box!important;width:100%!important;height:auto!important;min-width:0!important;min-height:48px!important;max-width:none!important;max-height:none!important;margin:12px 0 0!important;padding:8px!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;cursor:pointer!important;z-index:auto!important;overflow:visible!important;clip:auto!important;clip-path:none!important;color:#2f2a1f!important;background:#fbf6e8!important;border:1px solid #947a5088!important;font:15px Georgia,serif!important}
+body.atlas-reading #readerLibrary .library-drop input[type=file]::file-selector-button{appearance:auto;margin-right:12px;padding:8px 16px;cursor:pointer;border:1px solid #6e5328;border-radius:2px;background:#7a5d2e;color:#fbf3df;font:15px Georgia,serif}
 body.atlas-reading #readerLibrary .library-drop-title,body.atlas-reading #readerLibrary .library-drop small{pointer-events:none}
 body.atlas-reading #readerLibrary .library-drop:has(input:disabled){opacity:.5;cursor:not-allowed}
 body.atlas-reading #readerLibrary .library-drop input:disabled{cursor:not-allowed!important}
