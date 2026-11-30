@@ -23,7 +23,9 @@
  function opening(hash){
   // Parsed on the NABOU side from location.hash; refuses anything but the exact N7 origin.
   try{const raw=new URLSearchParams(String(hash||'').replace(/^#/,'')).get('n7map');if(!raw||raw.length>400)return null;
-   const o=JSON.parse(raw);return o&&o.schema===SCHEMA&&ORIGINS.has(o.origin)&&nonceOK(o.nonce)?{nonce:o.nonce,embed:o.embed===true,origin:o.origin}:null;}catch{return null;}
+   const o=JSON.parse(raw);return o&&o.schema===SCHEMA&&ORIGINS.has(o.origin)&&nonceOK(o.nonce)?{nonce:o.nonce,embed:o.embed===true,origin:o.origin,
+    // HERMES_NABOU_FULL_V1: inside the Ερμής window NABOU//X keeps its complete interface (no chart-only embed).
+    full:o.full===true&&o.origin===HERMES&&o.embed===true}:null;}catch{return null;}
  }
  function openUrl(nonce,origin=BOT,embed=false){if(!nonceOK(nonce)||!ORIGINS.has(origin))throw Error('invalid nonce');return ATLAS_URL+'#n7map='+encodeURIComponent(JSON.stringify(embed?{schema:SCHEMA,nonce,origin,embed:true}:{schema:SCHEMA,nonce,origin}));}
  // The MapLibre atlas with relief (owner's choice for a clear close view of a place, 2026-11-13).

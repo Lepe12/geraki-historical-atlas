@@ -12,7 +12,18 @@
  if(opened.embed!==embedded||(!embedded&&!window.opener))return;
  const opener=embedded?window.parent:window.opener,seen=new Set();let nonce=opened.nonce,origin=opened.origin||P.BOT;
  const M=()=>embedded&&window.NABOU_MAP?.ready?.()?window.NABOU_MAP:null;
- if(embedded)document.documentElement.classList.add('n7-embed');
+ if(embedded&&!opened.full)document.documentElement.classList.add('n7-embed');
+ // HERMES_NABOU_FULL_V1: opened full-size inside Ερμής, the atlas's assistant is Ερμής itself.
+ // Its chat link and voice button hand the public map context to the Ερμής window instead of N7.
+ if(opened.full){
+  document.documentElement.classList.add('hermes-linked');
+  const toHermes=view=>{let context=null;try{context=window.N7AtlasContext?.read?.()||null;}catch{}post({type:'hermes',view,context});};
+  document.addEventListener('click',e=>{const a=e.target.closest?.('a.pro-assistant-chat,a.pro-assistant');if(!a)return;e.preventDefault();e.stopImmediatePropagation();toHermes('chat');},true);
+  document.addEventListener('n7:open-voice',e=>{e.stopImmediatePropagation();toHermes('humanoid');},true);
+  const relabel=()=>{const s=document.querySelector('.pro-assistant-chat strong'),d=document.querySelector('.pro-assistant-chat span'),v=document.querySelector('#n7Assistant .pro-voice,.pro-assistant .pro-voice');
+   if(s)s.textContent='Ερμής';if(d)d.textContent='Ρώτα τον Ερμή για τόπους, κείμενα και πηγές';if(v){v.setAttribute('aria-label','Φωνή Ερμή');v.title='Μίλα με τον Ερμή';}};
+  relabel();document.addEventListener('DOMContentLoaded',relabel);setTimeout(relabel,1500);
+ }
  history.replaceState(null,'',location.pathname+location.search);
  const post=data=>{try{if(!opener.closed)opener.postMessage({schema:P.SCHEMA,nonce,...data},origin);}catch{}};
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
