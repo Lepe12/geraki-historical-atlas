@@ -256,7 +256,7 @@
   const miss=[['historicalContext','ιστορικό πλαίσιο'],['sources','πηγές'],['authority','εξουσία']].filter(([k])=>!txt(p[k])).map(([,l])=>l);
   if(miss.length)out.push(h('p',{class:'nbc-miss',text:'Δεν έχουν καταχωριστεί: '+miss.join(', ')+'.'}));
   out.push(h('div',{class:'nbc-actions'},h('button',{type:'button',class:'nbc-btn primary',onclick:()=>focusRec(p.id)},ico(I.focus),'Εστίαση στον χάρτη'),
-   h('a',{class:'nbc-btn',href:n7Href(p),target:'_blank',rel:'noopener noreferrer'},h('b',{text:'N7'}),'Ρώτησε τον N7')));
+   h('a',{class:'nbc-btn',href:n7Href(p),target:'_blank',rel:'noopener noreferrer'},h('b',{text:'Ερμής'}),'Ρώτησε τον Ερμή')));
   if(linked.get(p.id))out.push(h('p',{class:'nbc-miss',text:'Πιο κάτω: η κάρτα του τόπου με τα ευρήματα της έρευνας N7.'}));
   return out;
  }
@@ -282,7 +282,7 @@
   const near=DATA.places.filter(p=>Number.isFinite(p.lat)&&Math.hypot((p.lon-b.lon)*Math.cos(b.lat*Math.PI/180),p.lat-b.lat)<.12);
   if(near.length)out.push(sect('Εγγραφές GERAKI εδώ',placeList(near)));
   out.push(h('div',{class:'nbc-actions'},h('button',{type:'button',class:'nbc-btn primary',onclick:()=>focusAt(b.lon,b.lat)},ico(I.focus),'Εστίαση στον χάρτη'),
-   h('a',{class:'nbc-btn',href:baseN7(b),target:'_blank',rel:'noopener noreferrer'},h('b',{text:'N7'}),'Ρώτησε τον N7')));
+   h('a',{class:'nbc-btn',href:baseN7(b),target:'_blank',rel:'noopener noreferrer'},h('b',{text:'Ερμής'}),'Ρώτησε τον Ερμή')));
   return out;}
  const KIND={raid:'Επιδρομή / επίθεση',control:'Αλλαγή κυριαρχίας',context:'Πλαίσιο'};
  function eventItem(e){const th=!!e.page;
@@ -295,8 +295,7 @@
   for(const [a,l] of [...g].sort((p,q)=>p[0].localeCompare(q[0],'el'))){const b=BASES.bases.find(b=>b.area===a);
    out.push(sect(a,b?h('button',{type:'button',class:'nbc-link',text:'Άνοιγμα ορμητηρίου',onclick:()=>{ui.evBin=null;selectBase(b.id);buildTimeline();}}):null,...l.map(eventItem)));}
   if(!list.length)out.push(empty('Κανένα χρονολογημένο γεγονός σε αυτά τα χρόνια.'));return out;}
- function baseN7(b){const cs=Object.keys(b.centuries);const from=cs.includes('16')?1500:1600,to=cs.includes('17')?1700:1599;
-  return 'https://bot.piratecartography.com/#atlas='+encodeURIComponent(JSON.stringify({schema:'n7-atlas-handoff/v1',place:baseName(b).slice(0,100),from,to,sources:[]}));}
+ function baseN7(){return 'https://hermes.piratecartography.com/ermis/#chat';}
  function basesView(){const q=fold(ui.q.bases);
   const all=BASES.bases.filter(baseVisible).filter(b=>!q||fold(b.area+' '+b.port+' '+oldNames(b)+' '+Object.values(b.centuries).flat().map(e=>e.pirates||'').join(' ')).includes(q));
   const f=(key,v,l)=>h('button',{type:'button',class:'nbc-filter','aria-pressed':String(ui[key]===v),onclick:()=>{ui[key]=v;marks();paint();}},l);
@@ -355,8 +354,7 @@
    h('p',{class:'nbc-lead',text:p.note}),
    sect('Έδρες στον χάρτη',h('ul',{class:'nbc-list'},...p.seats.map(([nm,lat,lon,a,b])=>item(nm,a+'–'+b+(b<from||a>to?' · εκτός περιόδου':''),()=>focusAt(lon,lat),null,false)))),
    h('p',{class:'nbc-miss',text:PSRC})];}
- function n7Href(p){let {from,to}=period();if(from<=1500&&to>=1700){const ys=yearsIn(p.period);if(ys.length){from=Math.min(...ys);to=Math.max(...ys);}}
-  return 'https://bot.piratecartography.com/#atlas='+encodeURIComponent(JSON.stringify({schema:'n7-atlas-handoff/v1',place:String(nameOf(p)).slice(0,100),from,to,sources:[]}));}
+ function n7Href(){return 'https://hermes.piratecartography.com/ermis/#chat';}
  function item(main,sub,onclick,aside,cur,icon){return h('li',null,h('button',{type:'button',class:'nbc-item'+(cur?' cur':''),onclick},icon||null,h('span',{class:'nbc-im'},h('b',{text:main}),sub?h('small',{text:sub}):null),aside||null));}
  const townIcon=p=>{const s=String(p.atlasSymbol||'').toLowerCase();return ICON[s]?h('img',{class:'nbc-thumb',src:'../icons/'+ICON[s],alt:''}):h('span',{class:'nbc-thumb nbc-thumb-l',text:'Aa'});};
  const placeList=l=>h('ul',{class:'nbc-list'},...l.map(p=>item(nameOf(p)+(greek(p)?' · '+p.place:''),[TYPE[p.type]||p.type,p.period].filter(Boolean).join(' · '),()=>selectRec(p.id),h('i',{class:'nbc-dot '+(STATUS[p.coordinateStatus]?.[1]||''),title:STATUS[p.coordinateStatus]?.[0]||''}),ui.rec===p.id,townIcon(p))));
