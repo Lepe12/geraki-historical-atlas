@@ -140,6 +140,23 @@ function createLibraryReader(deps) {
   }
 
   return async function handle(req, res, p) {
+    // NABOU_LIBRARY_REMOVE_V1: the owner takes a book they added out of the library. Nothing is destroyed:
+    // the PDF, its record and its index entry move to knowledge-data/removed and can be put back.
+    const removeMatch = /^\/library\/books\/(src-[a-z0-9]+-[0-9a-f]{8})$/.exec(p);
+    if (removeMatch && req.method === "DELETE") {
+      if (!operatorAuthorized(req)) { json(res, 401, { error: "library_sign_in_required" }); return true; }
+      const id = removeMatch[1], index = readKnowledgeIndex();
+      const at = index.findIndex((x) => x && x.source_id === id && x.library === true);
+      if (at < 0) { json(res, 404, { error: "book_not_found" }); return true; }
+      const [meta] = index.splice(at, 1);
+      const bin = path.join(path.dirname(uploadDir), "removed");
+      fs.mkdirSync(bin, { recursive: true, mode: 0o700 });
+      atomicJson(path.join(bin, id + ".index-entry.json"), { ...meta, removed_at: now().toISOString() });
+      for (const f of [path.join(uploadDir, id + ".pdf"), knowledgeRecordPath(id)]) { try { fs.renameSync(f, path.join(bin, path.basename(f))); } catch (_) {} }
+      writeKnowledgeIndex(index);
+      json(res, 200, { status: "REMOVED_FROM_LIBRARY", id, title: meta.title || meta.original_name || "" });
+      return true;
+    }
     if (!["/library/status", "/library/books", "/library/search"].includes(p)) return false;
     if (p === "/library/status" && req.method === "GET") {
       json(res, 200, { schema: "nabou-library-status-v1", signed_in: signedIn(req), can_add: canWrite(req),
