@@ -127,7 +127,7 @@
     if (meta) li.append(el("small", { text: meta }));
     // A book the owner added opens as its own PDF, through the signed-in Ερμής (new tab).
     if (hermesEmbed && b.kind === "uploaded" && /^src-[a-z0-9]+-[0-9a-f]{8}$/.test(b.id || "")) {
-      li.append(" ", el("a", { class: "library-open", href: hermesEmbed.origin + "/hermes-bridge/nabou-library/book/" + b.id + ".pdf",
+      li.append(" ", el("a", { class: "library-open", href: hermesEmbed.origin + "/hermes-bridge/nabou-library/book/" + b.id,
         target: "_blank", rel: "noopener", text: "Άνοιγμα ↗", "aria-label": "Άνοιγμα του βιβλίου «" + (b.title || "Βιβλίο") + "» σε νέα καρτέλα" }));
     }
     return li;
