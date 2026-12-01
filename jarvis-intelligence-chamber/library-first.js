@@ -127,8 +127,18 @@
     if (meta) li.append(el("small", { text: meta }));
     // A book the owner added opens as its own PDF, through the signed-in Ερμής (new tab).
     if (hermesEmbed && b.kind === "uploaded" && /^src-[a-z0-9]+-[0-9a-f]{8}$/.test(b.id || "")) {
-      li.append(" ", el("a", { class: "library-open", href: hermesEmbed.origin + "/hermes-bridge/nabou-library/book/" + b.id + ".pdf",
-        target: "_blank", rel: "noopener", text: "Άνοιγμα ↗", "aria-label": "Άνοιγμα του βιβλίου «" + (b.title || "Βιβλίο") + "» σε νέα καρτέλα" }));
+      li.append(" ", el("a", { class: "library-open", href: hermesEmbed.origin + "/hermes-bridge/nabou-library/book/" + b.id,
+        target: "_blank", rel: "noopener", text: "Άνοιγμα ↗", "aria-label": "Άνοιγμα του βιβλίου «" + (b.title || "Βιβλίο") + "» σε νέα καρτέλα" }));      // The owner can take a book out of the library; on the server it is kept aside, not destroyed.
+      const remove = el("button", { type: "button", class: "library-remove", text: "Αφαίρεση",
+        "aria-label": "Αφαίρεση του βιβλίου «" + (b.title || "Βιβλίο") + "» από τη βιβλιοθήκη" });
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("Να βγει το «" + (b.title || "Βιβλίο") + "» από τη βιβλιοθήκη; Η Έρευνα δεν θα ψάχνει πια μέσα σε αυτό.")) return;
+        remove.disabled = true;
+        const r = await call("/library/books/" + b.id, { method: "DELETE", timeout: 20000 });
+        if (r.ok) { addState.textContent = "Βγήκε από τη βιβλιοθήκη: «" + (b.title || "Βιβλίο") + "»."; loadLibrary(); }
+        else { remove.disabled = false; addState.textContent = r.status === 401 ? "Η σύνδεση στον Ερμή έληξε. Συνδέσου ξανά." : "Δεν βγήκε από τη βιβλιοθήκη. Δοκίμασε ξανά σε λίγο."; }
+      });
+      li.append(" ", remove);
     }
     return li;
   }
