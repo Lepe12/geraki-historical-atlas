@@ -568,7 +568,7 @@
  const routeChip=h('button',{type:'button',class:'nbc-only-chip',hidden:true,onclick:()=>setRoutesOnly(false)},h('b',{text:'Ναυτικές ρότες'}),' · μόνο οι ρότες ',h('span',{text:'✕'}));
  $('n7MapSlot')?.append(routeChip);
  /* ───── map legend: what the flags, numbers, banners and colour bars mean ───── */
- function buildLegend(){const slot=$('n7MapSlot');if(!slot||$('nbcLegend'))return;
+ function buildLegend(){const host=$('proMapTools')||$('n7LayersBody');const slot=host||$('n7MapSlot');if(!slot||$('nbcLegend'))return;
   const row=(art,txt)=>h('div',{class:'nbc-lg-row'},h('span',{class:'nbc-lg-art'},art),h('p',null,...txt));
   const F=(l,r,a,b)=>flagArt(l,r,a,b,28),R='#c8322d',G='#2f8f4e';
   const badge=(t,c1,c2)=>h('i',{class:'nbc-lg-badge',style:'--nbc-f1:'+c1+';--nbc-f2:'+c2,text:t});
@@ -592,9 +592,9 @@
    h('h4',{text:'Ποιος κυβερνούσε'}),
    h('p',{class:'nbc-lg-p',text:'Η γραμμή κάτω από κάθε σημαία δείχνει ποιος κυβερνούσε την περιοχή στην περίοδο του χρονολογίου.'}),bars,
    h('p',{class:'nbc-lg-p dim',text:'Ορμητήρια: Μ. Γουργουρίνη, διατριβή (piratecartography.com). Ρότες, καταφύγια, παζάρια, βίγλες: Ν. Μπελαβίλας, διατριβή ΕΜΠ 1992 (θέσεις κατά προσέγγιση). Δυνάμεις και κυριαρχία: γενικό ιστορικό πλαίσιο.'}));
-  let open=true;try{open=localStorage.getItem('nbc.legend')!=='0';}catch(e){}
-  const btn=h('button',{type:'button',class:'nbc-legend-btn','aria-expanded':String(open),onclick:()=>{open=!open;box.dataset.open=open;btn.setAttribute('aria-expanded',String(open));try{localStorage.setItem('nbc.legend',open?'1':'0');}catch(e){}}},h('b',{text:'i'}),'Υπόμνημα');
-  const box=h('aside',{class:'nbc-legend',id:'nbcLegend','aria-label':'Υπόμνημα χάρτη',dataset:{open:String(open)}},btn,panel);slot.append(box);}
+  let open=false;try{open=localStorage.getItem('nbc.legend')==='1';}catch(e){}
+  const btn=h('button',{type:'button',class:'nbc-legend-btn','aria-expanded':String(open),onclick:()=>{open=!open;box.dataset.open=open;btn.setAttribute('aria-expanded',String(open));try{localStorage.setItem('nbc.legend',open?'1':'0');}catch(e){}}},h('b',{text:'i'}),'Υπόμνημα & Σύμβολα');
+  const box=h('aside',{class:'nbc-legend'+(host?' nbc-legend-docked':''),id:'nbcLegend','aria-label':'Υπόμνημα χάρτη',dataset:{open:String(open)}},btn,panel);slot.append(box);}
 
  /* ───── Belavilas 1992: sea routes, pirate refuges, markets, lookouts (data/belavilas.json) ───── */
  let BV={routes:[],cites:[],points:[]},BVById=new Map();const bvLines=new Map(),bvPins=new Map(),bvPins3d=new Map();let bv3d=[],bvLab3d=[],bvStn3d=[];
