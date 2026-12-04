@@ -562,7 +562,7 @@
    h('div',{class:'nbc-old-h'},h('b',{text:OLD.short}),h('button',{type:'button',class:'nbc-x','aria-label':'Κλείσιμο ιστορικού χάρτη',onclick:()=>setOld(false)},'✕')),
    h('label',{class:'nbc-old-r'},h('span',{text:'σήμερα'}),rng,h('span',{text:'1650'})),
    h('p',{class:'nbc-old-c'},h('a',{href:OLD.item,target:'_blank',rel:'noopener',title:OLD.credit,text:CINE?'Jansson, 1650 · David Rumsey Map Collection':OLD.credit}),' · ',h('a',{href:OLD.licenseUrl,target:'_blank',rel:'noopener',text:CINE?'CC BY-NC-SA':OLD.license})),
-   h('p',{class:'nbc-old-n',text:'Γεωαναφορά NABOU με '+OLD.gcps.length+' σημεία ελέγχου· ενδιάμεσα μένει η παραμόρφωση του 1650. Μόνο στον 2Δ χάρτη.'}));
+   h('p',{class:'nbc-old-n',text:'Γεωαναφορά NABOU με '+OLD.gcps.length+' σημεία ελέγχου· ενδιάμεσα μένει η παραμόρφωση του 1650. Φαίνεται και στο ανάγλυφο 3D.'}));
   slot.append(oldPanel);}
  try{if(localStorage.getItem('nbc.old')==='1')setTimeout(()=>setOld(true),50);}catch(e){}
  const routeChip=h('button',{type:'button',class:'nbc-only-chip',hidden:true,onclick:()=>setRoutesOnly(false)},h('b',{text:'Ναυτικές ρότες'}),' · μόνο οι ρότες ',h('span',{text:'✕'}));

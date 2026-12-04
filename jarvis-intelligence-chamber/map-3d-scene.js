@@ -93,6 +93,39 @@ async function chartTexture(renderer) {
   return tex;
 }
 
+/* ---------- historical overlay: the Jansson 1650 map of the 2D chart (nabou-command.js, svg.nbc-oldmap) painted
+   onto the same surface texture while it is switched on. Only the picture changes; the relief mesh is untouched. ---------- */
+function oldMapSync(tex) {
+  const cv = tex.image, s = cv.width / C.W;
+  const base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height;
+  base.getContext("2d").drawImage(cv, 0, 0);            // the plain chart raster, kept to repaint from
+  const cache = new Map(); let shown = "", seq = 0, timer = 0;
+  const img = (href) => { if (!cache.has(href)) cache.set(href, loadImage(new URL(href, location.href).href).catch(() => null)); return cache.get(href); };
+  async function paint() {
+    const svg = document.querySelector("svg.nbc-oldmap");
+    const on = document.body.classList.contains("nbc-old-on") && svg;
+    const ims = on ? [...svg.querySelectorAll("image")] : [];
+    const op = Math.min(1, Math.max(0.05, parseFloat(svg?.style.getPropertyValue("--op")) || 0.7));
+    const key = ims.length ? op + "|" + ims.map((e) => e.getAttribute("href")).join() : "";
+    if (key === shown) return;
+    const my = ++seq, pics = await Promise.all(ims.map((e) => img(e.getAttribute("href"))));
+    if (my !== seq) return;                              // a newer change arrived while the images loaded
+    const g = cv.getContext("2d");
+    g.globalAlpha = 1; g.drawImage(base, 0, 0);
+    g.globalAlpha = op;
+    ims.forEach((e, i) => { if (pics[i]) g.drawImage(pics[i], +e.getAttribute("x") * s, +e.getAttribute("y") * s, +e.getAttribute("width") * s, +e.getAttribute("height") * s); });
+    g.globalAlpha = 1;
+    shown = key; tex.needsUpdate = true;
+  }
+  const later = () => { clearTimeout(timer); timer = setTimeout(paint, 150); };
+  const watch = new MutationObserver(later);
+  watch.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  const svg = document.querySelector("svg.nbc-oldmap");
+  if (svg) watch.observe(svg, { attributes: true, attributeFilter: ["style"], childList: true });
+  paint();
+  return () => { clearTimeout(timer); watch.disconnect(); };
+}
+
 function softDisc(inner, outer) {
   const cv = document.createElement("canvas"); cv.width = cv.height = 128;
   const g = cv.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -133,6 +166,7 @@ export async function createScene(host, { view2d } = {}) {
   geo.computeVertexNormals();
   const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.93, metalness: 0 }));
   terrain.castShadow = terrain.receiveShadow = true;
+  const stopOldMap = oldMapSync(tex);
   scene.add(terrain);
 
   /* water: translucent sheet at sea level so the sea reads as water over a deeper floor */
@@ -390,6 +424,6 @@ export async function createScene(host, { view2d } = {}) {
     home: () => flyTo(homePose(), 900),
     zoom: (f) => flyTo({ ...poseFromCamera(), dist: Math.max(controls.minDistance, Math.min(controls.maxDistance, poseFromCamera().dist / f)) }, 350),
     camera3d: (c = {}) => { tween = null; const p = poseFromCamera(); if (c.tilt != null || c.rot != null || c.dist != null) { applyPose({ ...p, tilt: c.tilt ?? p.tilt, rot: c.rot ?? p.rot, dist: c.dist ?? p.dist, target: c.lon != null ? (() => { const q = project(c.lon, c.lat); return world(q.x, q.y, 0); })() : p.target }); controls.update(); } return poseFromCamera(); },
-    dispose: () => { stop(); clearInterval(pinTimer); laneObs.disconnect(); ro.disconnect(); controls.dispose(); renderer.dispose(); host.replaceChildren(); },
+    dispose: () => { stop(); stopOldMap(); clearInterval(pinTimer); laneObs.disconnect(); ro.disconnect(); controls.dispose(); renderer.dispose(); host.replaceChildren(); },
   };
 }
