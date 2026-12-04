@@ -13,7 +13,7 @@ const C = window.NABOU_CHART;
 const S = 0.01;                 // chart px -> world units (board = 18 x 11.05)
 const BW = C.W * S, BH = C.H * S;
 const KM_PER_PX = 2.9;          // ~ground size of one chart px around 38-45 N
-const EXAG = 34;                // vertical exaggeration of the relief (real scale would be invisible)
+const EXAG = 15;                // vertical exaggeration of the relief (real scale would be invisible)
 const LAND_Y = (m) => (m / (KM_PER_PX * 1000)) * EXAG * S;
 const SEA_Y = (m) => -Math.min(m, 4500) / 4500 * 0.05; // gentle sea-floor dip, under translucent water
 const BOARD = 0.32;             // thickness of the board below sea level
