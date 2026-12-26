@@ -6,6 +6,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from research_relevance import identity, assess
 from research_evidence_package import build as build_evidence_package, provider_failures
+try:from .correct_live_source_links import corrected_payload
+except ImportError:from correct_live_source_links import corrected_payload
 
 LANE_LABELS={
  "greek":"Greek","travellers":"Travellers","spanish_simancas":"Simancas","venetian":"Venetian","french":"French",
@@ -166,6 +168,7 @@ def publish_latest(latest:Path,data:dict,payload:str):
     if current.isdigit() and incoming.isdigit() and int(current)>int(incoming):
         return False
     latest.parent.mkdir(parents=True,exist_ok=True)
+    payload, _ = corrected_payload(payload)
     latest.write_text(payload,encoding="utf-8")
     return True
 
