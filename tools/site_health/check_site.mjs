@@ -89,14 +89,15 @@ const three = await visit("map3d", SITE + sep + "map3d=1", async (page) => {
   try {
     await page.waitForFunction(() => window.NABOU_MAP3D && window.NABOU_MAP3D.supported !== undefined, null, { timeout: 30000 });
     const supported = await page.evaluate(() => window.NABOU_MAP3D.supported);
-    if (!supported) { warnings.push({ label: "map3d", type: "no-webgl", message: "WebGL unavailable in CI browser; 3D not checked" }); return { ok: false }; }
+    if (!supported) { problems.push({ label: "map3d", type: "no-webgl", message: "WebGL unavailable in CI browser; 3D not checked" }); return { ok: false }; }
     await page.evaluate(() => window.NABOU_MAP3D.enabled || window.NABOU_MAP3D.set(true));
     await page.waitForFunction(() => window.NABOU_MAP3D.ready && window.NABOU_MAP3D.enabled, null, { timeout: 60000 });
     await page.waitForTimeout(4000);
     const canvas = await page.$eval(".map3d-gl canvas", (c) => ({ w: c.width, h: c.height })).catch(() => null);
-    if (!canvas || !canvas.w || !canvas.h) problems.push({ label: "map3d", type: "no-canvas", message: "3D canvas missing or empty" });
+    const canvasReady = Boolean(canvas && canvas.w > 0 && canvas.h > 0);
+    if (!canvasReady) problems.push({ label: "map3d", type: "no-canvas", message: "3D canvas missing or empty" });
     await page.screenshot({ path: "site-health-map3d.png" }).catch(() => {});
-    return { ok: true, canvas };
+    return { ok: canvasReady, canvas };
   } catch (e) {
     problems.push({ label: "map3d", type: "map3d-not-ready", message: String(e.message || e).slice(0, 300) });
     await page.screenshot({ path: "site-health-map3d.png" }).catch(() => {});
@@ -109,7 +110,7 @@ await browser.close();
 const report = {
   site: SITE, checked_utc: new Date().toISOString(), title: main.extra.title,
   links_checked: new Set(links).size, map3d: three.extra,
-  ok: problems.length === 0, problems, warnings, blocked_non_get_requests: blocked,
+  ok: problems.length === 0 && three.extra.ok === true, problems, warnings, blocked_non_get_requests: blocked,
 };
 writeFileSync(OUT, JSON.stringify(report, null, 2));
 console.log(`site health: ${report.ok ? "OK" : "FAIL"} · ${problems.length} problem(s), ${warnings.length} warning(s), ${links.length} link(s), blocked non-GET: ${blocked.length}`);
