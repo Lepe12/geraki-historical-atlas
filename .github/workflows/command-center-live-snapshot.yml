@@ -11,6 +11,9 @@ on:
       - 'tools/research_focus.py'
       - 'tools/research_relevance.py'
       - 'tools/test_command_center_snapshot.py'
+      - 'data/source_link_corrections.json'
+      - 'tools/orchestrator/correct_live_source_links.py'
+      - 'tools/test_live_source_link_corrections.py'
       - 'tools/research_evidence_package.py'
       - '.github/workflows/command-center-live-snapshot.yml'
 
@@ -30,15 +33,40 @@ jobs:
           ref: main
           fetch-depth: 2
 
+      - id: correction
+        name: Detect reviewed link-only update
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git fetch --no-tags --depth=2 origin "$BEFORE"
+            git cat-file -e "$AFTER^{commit}" 2>/dev/null || git fetch --no-tags --depth=2 origin "$AFTER"
+            git diff --name-only "$BEFORE" "$AFTER" > /tmp/snapshot-changes.txt
+            python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          from pathlib import Path
+          paths=set(Path('/tmp/snapshot-changes.txt').read_text().splitlines())
+          allowed={'data/source_link_corrections.json', 'tools/orchestrator/correct_live_source_links.py',
+                   'tools/orchestrator/build_command_center_snapshot.py', 'tools/test_live_source_link_corrections.py',
+                   '.github/workflows/command-center-live-snapshot.yml'}
+          print('only='+str('data/source_link_corrections.json' in paths and paths <= allowed).lower())
+          PY
+          else
+            echo 'only=false' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Validate snapshot contract
         run: |
           python3 -m compileall -q tools/orchestrator/build_command_center_snapshot.py tools/test_command_center_snapshot.py
+          python3 tools/test_live_source_link_corrections.py
           python3 tools/test_command_center_snapshot.py
           python3 tools/test_research_history.py
           PYTHONPATH=tools python3 -m unittest tools/test_research_evidence_package.py -q
 
       - id: run
         name: Resolve latest durable JARVIS run
+        if: steps.correction.outputs.only != 'true'
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           from pathlib import Path
@@ -51,7 +79,12 @@ jobs:
           print('run_id='+max(runs)[1])
           PY
 
+      - name: Refresh only the current live source links
+        if: steps.correction.outputs.only == 'true'
+        run: python3 tools/orchestrator/correct_live_source_links.py
+
       - name: Build real-data live snapshot
+        if: steps.correction.outputs.only != 'true'
         run: |
           python3 tools/orchestrator/build_command_center_snapshot.py             --run-id "${{ steps.run.outputs.run_id }}"             --output "command-center/live/runs/${{ steps.run.outputs.run_id }}.json"             --latest "command-center/live/latest.json"
 
@@ -59,9 +92,17 @@ jobs:
         run: |
           git config user.name "jarvis-command-center[bot]"
           git config user.email "jarvis-command-center@users.noreply.github.com"
-          git add command-center/live/
+          if [ "${{ steps.correction.outputs.only }}" = true ]; then
+            git add command-center/live/latest.json
+          else
+            git add command-center/live/
+          fi
           git diff --cached --quiet && exit 0
-          git commit -m "Publish Command Center live snapshot ${{ steps.run.outputs.run_id }}"
+          if [ "${{ steps.correction.outputs.only }}" = true ]; then
+            git commit -m "Refresh reviewed live citation URL"
+          else
+            git commit -m "Publish Command Center live snapshot ${{ steps.run.outputs.run_id }}"
+          fi
           for n in 1 2 3 4 5; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep $((n*2))
